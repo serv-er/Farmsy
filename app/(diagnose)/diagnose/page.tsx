@@ -23,14 +23,37 @@ import PsychologyIcon from "@mui/icons-material/Psychology";
 import VolumeUpIcon from "@mui/icons-material/VolumeUp";
 import { VolumeDown } from "@mui/icons-material";
 
+// Define the shape of the API response
+interface DiagnosisResult {
+  disease: string;
+  confidence: string | number;
+  severity: string;
+  description: string;
+  descriptionHindi: string;
+  treatment: string;
+  treatmentHindi: string;
+  prevention: string;
+  preventionHindi: string;
+  error?: string;
+}
+
+// Define the shape of the Hindi translation object
+interface HindiTranslation {
+  disease: string;
+  confidence: string | number;
+  severity: string;
+  description: string;
+  treatment: string;
+  prevention: string;
+}
 
 export default function DiagnosisPage() {
 
   const [preview, setPreview] = useState<string | null>(null);
-  const [result, setResult] = useState<any>(null);
-  const [hindiResult, setHindiResult] = useState<any>(null);
-  const [loading, setLoading] = useState(false);
-  const [isSpeaking, setIsSpeaking] = useState(false);
+  const [result, setResult] = useState<DiagnosisResult | null>(null);
+  const [hindiResult, setHindiResult] = useState<HindiTranslation | null>(null);
+  const [loading, setLoading] = useState<boolean>(false);
+  const [isSpeaking, setIsSpeaking] = useState<boolean>(false);
 
   useEffect(() => {
     window.speechSynthesis.getVoices();
@@ -50,8 +73,8 @@ export default function DiagnosisPage() {
 
     if (hindiVoice) speech.voice = hindiVoice;
 
-      speech.onstart = () => setIsSpeaking(true);
-  speech.onend = () => setIsSpeaking(false);
+    speech.onstart = () => setIsSpeaking(true);
+    speech.onend = () => setIsSpeaking(false);
 
     window.speechSynthesis.cancel();
     window.speechSynthesis.speak(speech);
@@ -59,11 +82,12 @@ export default function DiagnosisPage() {
   };
 
   const pauseVoice = () => {
-  window.speechSynthesis.pause();
+    window.speechSynthesis.pause();
     setIsSpeaking(false);
-};
+  };
+
   // helper to detect crop
-  const isCropImage = (data: any) => {
+  const isCropImage = (data: DiagnosisResult) => {
 
     if (!data) return false;
 
@@ -81,17 +105,14 @@ export default function DiagnosisPage() {
 
   };
 
-  const translateToHindi = (data: any) => {
+  const translateToHindi = (data: DiagnosisResult): HindiTranslation => {
 
     return {
       disease: data.disease,
       confidence: data.confidence,
       severity: data.severity,
-
       description: `इस बीमारी का विवरण: ${data.descriptionHindi}`,
-
       treatment: `उपचार: ${data.treatmentHindi}`,
-
       prevention: `बचाव के उपाय: ${data.preventionHindi}`
     };
 
@@ -110,7 +131,7 @@ export default function DiagnosisPage() {
 
       setLoading(true);
 
-      const res = await axios.post("/api/crop-diagnosis", form);
+      const res = await axios.post<DiagnosisResult>("/api/crop-diagnosis", form);
 
       const data = res.data;
 
@@ -126,16 +147,14 @@ export default function DiagnosisPage() {
 
         setResult({
           error: "No crop detected"
-        });
+        } as DiagnosisResult);
 
         return;
 
       }
 
       const hindi = translateToHindi(data);
-      console.log(
-        hindi
-      )
+      console.log(hindi);
 
       setResult(data);
       setHindiResult(hindi);
@@ -144,8 +163,7 @@ export default function DiagnosisPage() {
       आपकी फसल में ${hindi.disease} नाम की बीमारी पाई गई है।
       इसकी गंभीरता ${hindi.severity} स्तर की है।
       ${hindi.treatment}.
-      ${hindi.prevention
-      }.
+      ${hindi.prevention}.
       `;
 
       speakHindi(voiceMessage);
@@ -176,7 +194,7 @@ export default function DiagnosisPage() {
       <Stack direction="row" spacing={2} alignItems="center" mb={4}>
 
         <Avatar sx={{ bgcolor: "primary.main", width: 60, height: 60 }}>
-          <PsychologyIcon fontSize="large"/>
+          <PsychologyIcon fontSize="large" />
         </Avatar>
 
         <Box>
@@ -242,6 +260,7 @@ export default function DiagnosisPage() {
 
             <img
               src={preview}
+              alt="Preview"
               style={{
                 maxWidth: "100%",
                 borderRadius: 12,
@@ -261,7 +280,7 @@ export default function DiagnosisPage() {
 
         <Box mt={5} textAlign="center">
 
-          <CircularProgress size={60}/>
+          <CircularProgress size={60} />
 
           <Typography mt={2}>
             AI is analyzing your crop...
@@ -285,7 +304,7 @@ export default function DiagnosisPage() {
                 Diagnosis Result
               </Typography>
 
-              <Divider sx={{ my: 2 }}/>
+              <Divider sx={{ my: 2 }} />
 
               {/* English */}
 
@@ -306,16 +325,13 @@ export default function DiagnosisPage() {
               </Typography>
 
               <StepList
- title="Treatment Steps"
- text={result.treatment}
-/>
-<StepList
- title="Prevention"
- text={result.prevention
- }
-/>
-
-             
+                title="Treatment Steps"
+                text={result.treatment}
+              />
+              <StepList
+                title="Prevention"
+                text={result.prevention}
+              />
 
               {/* Hindi Section */}
 
@@ -323,7 +339,7 @@ export default function DiagnosisPage() {
 
                 <Box mt={4}>
 
-                  <Divider sx={{ mb:2 }}/>
+                  <Divider sx={{ mb: 2 }} />
 
                   <Typography variant="h6" color="primary">
                     हिंदी में जानकारी
@@ -341,15 +357,15 @@ export default function DiagnosisPage() {
                     {hindiResult.description}
                   </Typography>
 
-                 <StepList
- title="उपचार के उपाय"
- text={result.treatmentHindi}
-/>
+                  <StepList
+                    title="उपचार के उपाय"
+                    text={result.treatmentHindi}
+                  />
 
                   <StepList
- title="बचाव के उपाय"
- text={result.preventionHindi}
-/>
+                    title="बचाव के उपाय"
+                    text={result.preventionHindi}
+                  />
 
                 </Box>
 
@@ -371,15 +387,15 @@ export default function DiagnosisPage() {
               >
                 Listen Again
               </Button>
-               <Button
-                 sx={{ mt: 3 }}
-                 startIcon={<VolumeDown />}
-                  variant="outlined"
-                  disabled={!isSpeaking}
-                  onClick={pauseVoice}
-                >
-                  Pause
-                </Button>
+              <Button
+                sx={{ mt: 3, ml: 1 }}
+                startIcon={<VolumeDown />}
+                variant="outlined"
+                disabled={!isSpeaking}
+                onClick={pauseVoice}
+              >
+                Pause
+              </Button>
 
             </CardContent>
 
@@ -393,7 +409,7 @@ export default function DiagnosisPage() {
 
       {result?.error && (
 
-        <Alert severity="warning" sx={{ mt:4 }}>
+        <Alert severity="warning" sx={{ mt: 4 }}>
           No crop detected. Please upload crop leaf image.
         </Alert>
 

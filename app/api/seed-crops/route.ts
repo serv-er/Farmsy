@@ -465,14 +465,8 @@ export async function GET() {
   "fertilizerPlan": [
     { "day": 20, "type": "Urea", "quantity": "30kg/acre" }
   ]
-}
-
-
-
-
-      
+}   
     ];
-
     let inserted = 0;
     let updated = 0;
 
