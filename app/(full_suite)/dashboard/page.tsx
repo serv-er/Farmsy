@@ -48,7 +48,7 @@ export default function DashboardPage() {
     return ( 
       <Box sx={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'center', height: '80vh', textAlign: 'center', p: 3 }}> 
         <Typography variant="h5" sx={{ mb: 2 }}>Welcome to FarmEasy!</Typography> 
-        <Typography color="text.secondary">You don't have any active crop projects yet.</Typography> 
+        <Typography color="text.secondary">You don&apos;t have any active crop projects yet.</Typography> 
       </Box> 
     ); 
   }

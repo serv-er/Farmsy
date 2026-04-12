@@ -1,27 +1,48 @@
-import { NextRequest, NextResponse } from 'next/server';
+import {  NextResponse } from 'next/server';
 import clientPromise from '../../../lib/mongodb';
 
-const getUserIdFromRequest = (req: NextRequest) => "mock_user_123";
+// ✅ Removed unused param
+const getUserIdFromRequest = () => "mock_user_123";
 
-export async function GET(req: NextRequest) {
+// ✅ Type for project (basic safe typing)
+interface Project {
+  _id: unknown;
+  userId: string;
+  cropName: string | { english?: string; hindi?: string };
+  createdAt: Date;
+  [key: string]: unknown;
+}
+
+export async function GET() {
   try {
     const client = await clientPromise;
     const db = client.db("FarmEasyDB");
-    const userId = getUserIdFromRequest(req);
+
+    const userId = getUserIdFromRequest();
 
     const projects = await db
-      .collection("projects")
-      .find({ userId: userId })
-      .sort({ createdAt: -1 }) // Sort by most recent
+      .collection<Project>("projects")
+      .find({ userId })
+      .sort({ createdAt: -1 })
       .toArray();
-    
-    // We rename _id to id for easier frontend use
-    const formattedProjects = projects.map(p => ({ ...p, id: p._id.toString() }));
+
+    // ✅ Safe formatting (no implicit any)
+    const formattedProjects = projects.map((p) => ({
+      ...p,
+      id: String(p._id),
+    }));
 
     return NextResponse.json(formattedProjects);
 
-  } catch (error) {
+  } catch (error: unknown) {
     console.error("Fetch Projects API Error:", error);
-    return NextResponse.json({ error: 'Failed to fetch projects.' }, { status: 500 });
+
+    const message =
+      error instanceof Error ? error.message : "Unknown error";
+
+    return NextResponse.json(
+      { error: message },
+      { status: 500 }
+    );
   }
 }

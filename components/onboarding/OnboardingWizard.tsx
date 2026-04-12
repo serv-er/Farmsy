@@ -8,23 +8,43 @@ import { Step_CropRecommendation } from './Step_CropRecommendation';
 
 const steps = ['Farm Location', 'Farm Details', 'Crop Plan'];
 
-export const OnboardingWizard = () => {
-  // THE FIX: Removed the extra '=' sign here.
-  const [activeStep, setActiveStep] = useState(0);
-  const [farmData, setFarmData] = useState({});
+// ✅ Define proper type for onboarding data
+interface FarmData {
+  address?: string;
+  location?: {
+    coordinates?: number[];
+  };
+  landSize?: string;
+  landUnit?: string;
+  soilType?: string;
+  investmentLevel?: string;
+  selectedCrop?: {
+    cropName: string;
+  };
+}
 
-  const handleNextStep = (data: any) => {
+export const OnboardingWizard = () => {
+
+  const [activeStep, setActiveStep] = useState<number>(0);
+  const [farmData, setFarmData] = useState<FarmData>({});
+
+  // ✅ Removed any
+  const handleNextStep = (data: Partial<FarmData>) => {
     const updatedData = { ...farmData, ...data };
     setFarmData(updatedData);
+
     console.log("Current Farm Data:", updatedData);
+
     setActiveStep(prev => prev + 1);
   };
   
-  const handleOnboardingComplete = (finalData: any) => {
-    // Here we would make a final API call to save the user's choices
-    // e.g., axios.post('/api/onboarding/complete', finalData);
+  // ✅ Removed any
+  const handleOnboardingComplete = (finalData: FarmData) => {
     console.log("SAVING FINAL DATA:", finalData);
-  }
+
+    // future:
+    // axios.post('/api/onboarding/complete', finalData);
+  };
 
   const renderStepContent = (step: number) => {
     switch (step) {
@@ -33,14 +53,28 @@ export const OnboardingWizard = () => {
       case 1:
         return <Step_FarmDetails onNextStep={handleNextStep} />;
       case 2:
-        return <Step_CropRecommendation farmData={farmData} onOnboardingComplete={handleOnboardingComplete} />;
+        return (
+          <Step_CropRecommendation
+            farmData={farmData}
+            onOnboardingComplete={handleOnboardingComplete}
+          />
+        );
       default:
         return <Typography>Welcome!</Typography>;
     }
   };
 
   return (
-    <Box sx={{ width: '100%', maxWidth: '600px', p: { xs: 2, sm: 4 },  background: '#ffffff', borderRadius: 4, boxShadow: 3 }}>
+    <Box
+      sx={{
+        width: '100%',
+        maxWidth: '600px',
+        p: { xs: 2, sm: 4 },
+        background: '#ffffff',
+        borderRadius: 4,
+        boxShadow: 3
+      }}
+    >
       <Stepper activeStep={activeStep} sx={{ mb: 4 }}>
         {steps.map((label) => (
           <Step key={label}>
@@ -48,6 +82,7 @@ export const OnboardingWizard = () => {
           </Step>
         ))}
       </Stepper>
+
       {renderStepContent(activeStep)}
     </Box>
   );

@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, ReactNode } from 'react';
 
 import {
   Box,
@@ -18,8 +18,7 @@ import {
   Divider,
   Accordion,
   AccordionSummary,
-  AccordionDetails,
-  Button
+  AccordionDetails
 } from '@mui/material';
 
 import StorefrontIcon from '@mui/icons-material/Storefront';
@@ -33,7 +32,6 @@ import PersonIcon from '@mui/icons-material/Person';
 import axios from 'axios';
 
 interface Listing {
-
   _id: string;
   title: string;
   price: string;
@@ -42,7 +40,14 @@ interface Listing {
   category: "buy" | "sell" | "rent";
   description: string;
   imageUrl?: string;
+}
 
+// ✅ Proper type instead of any
+interface CategorySectionProps {
+  title: string;
+  icon: ReactNode;
+  listings: Listing[];
+  color: string;
 }
 
 export default function MarketplacePage() {
@@ -56,21 +61,14 @@ export default function MarketplacePage() {
     const fetchListings = async () => {
 
       try {
-
         const res = await axios.get("/api/marketplace");
-
         setListings(res.data);
-
       }
       catch {
-
         setError("Failed to load marketplace");
-
       }
       finally {
-
         setLoading(false);
-
       }
 
     };
@@ -157,12 +155,13 @@ export default function MarketplacePage() {
 
   );
 
+  // ✅ Typed component (no any)
   const CategorySection = ({
     title,
     icon,
     listings,
     color
-  }: any) => (
+  }: CategorySectionProps) => (
 
     <Accordion
       defaultExpanded
@@ -210,7 +209,7 @@ export default function MarketplacePage() {
 
           <Grid container spacing={3}>
 
-            {listings.map((item: Listing) => (
+            {listings.map((item) => (
 
               <Grid item xs={12} sm={6} md={4} key={item._id}>
                 <ListingCard item={item}/>
@@ -246,8 +245,6 @@ export default function MarketplacePage() {
 
     <Container maxWidth="lg" sx={{ py: 5 }}>
 
-      {/* Header */}
-
       <Stack direction="row" spacing={2} alignItems="center" mb={5}>
 
         <Avatar sx={{ bgcolor: "primary.main", width: 64, height: 64 }}>
@@ -268,8 +265,6 @@ export default function MarketplacePage() {
 
       </Stack>
 
-      {/* BUY */}
-
       <CategorySection
         title="Buy Inputs"
         icon={<ShoppingCartIcon fontSize="large"/>}
@@ -277,16 +272,12 @@ export default function MarketplacePage() {
         color="#2e7d32"
       />
 
-      {/* SELL */}
-
       <CategorySection
         title="Sell Your Harvest"
         icon={<SellIcon fontSize="large"/>}
         listings={sellListings}
         color="#1565c0"
       />
-
-      {/* RENT */}
 
       <CategorySection
         title="Rent Machinery"

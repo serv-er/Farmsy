@@ -1,6 +1,24 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { z } from 'zod';
 
-async function fetchWithRetry(url: string, retries = 2, timeout = 8000) {
+// ✅ Zod schema for runtime validation
+const MarketRecordSchema = z.object({
+  market: z.string().optional(),
+  modal_price: z.string().optional()
+});
+
+const MarketApiResponseSchema = z.object({
+  records: z.array(MarketRecordSchema).optional()
+});
+
+// ✅ Type derived from schema
+type MarketApiResponse = z.infer<typeof MarketApiResponseSchema>;
+
+async function fetchWithRetry(
+  url: string,
+  retries = 2,
+  timeout = 8000
+): Promise<MarketApiResponse> {
   for (let i = 0; i <= retries; i++) {
     try {
       const controller = new AbortController();
@@ -18,16 +36,33 @@ async function fetchWithRetry(url: string, retries = 2, timeout = 8000) {
 
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
 
-      return await response.json();
+      const json = await response.json();
+
+      // ✅ SAFE VALIDATION
+      const parsed = MarketApiResponseSchema.safeParse(json);
+
+      if (!parsed.success) {
+        console.error("Invalid API response format", parsed.error);
+        return { records: [] }; // fallback instead of crash
+      }
+
+      return parsed.data;
 
     } catch (error) {
       if (i === retries) throw error;
-      await new Promise(res => setTimeout(res, 1000)); // small delay before retry
+      await new Promise(res => setTimeout(res, 1000));
     }
   }
+
+  // ✅ ensures no undefined ever
+  throw new Error("Failed to fetch after retries");
 }
 
-async function fetchPricesForDate(date: Date, cropName: string, apiKey: string) {
+async function fetchPricesForDate(
+  date: Date,
+  cropName: string,
+  apiKey: string
+) {
   const dateString = `${date.getDate().toString().padStart(2, '0')}-${(date.getMonth() + 1)
     .toString()
     .padStart(2, '0')}-${date.getFullYear()}`;
@@ -42,17 +77,20 @@ async function fetchPricesForDate(date: Date, cropName: string, apiKey: string) 
 export async function GET(req: NextRequest) {
   try {
     const cropName = req.nextUrl.searchParams.get('crop');
-    if (!cropName)
+
+    if (!cropName) {
       return NextResponse.json(
         { error: 'Crop name is required' },
         { status: 400 }
       );
+    }
 
     const formattedCropName =
       cropName.charAt(0).toUpperCase() +
       cropName.slice(1).toLowerCase();
 
     const apiKey = process.env.DATA_GOV_IN_API_KEY;
+
     if (!apiKey) {
       return NextResponse.json(
         { error: 'Missing DATA_GOV_IN_API_KEY' },
@@ -60,15 +98,17 @@ export async function GET(req: NextRequest) {
       );
     }
 
-    let data = null;
+    let data: MarketApiResponse | null = null;
     let isDataFromToday = true;
 
+    // Try today
     try {
       data = await fetchPricesForDate(new Date(), formattedCropName, apiKey);
     } catch {
       console.warn("Today's data failed, trying yesterday...");
     }
 
+    // Fallback: yesterday
     if (!data?.records?.length) {
       const yesterday = new Date();
       yesterday.setDate(yesterday.getDate() - 1);
@@ -81,6 +121,7 @@ export async function GET(req: NextRequest) {
       }
     }
 
+    // Final fallback
     if (!data?.records?.length) {
       return NextResponse.json({
         records: [],
@@ -89,9 +130,9 @@ export async function GET(req: NextRequest) {
       });
     }
 
-    const formattedRecords = data.records.map((record: any) => ({
-      market: record.market,
-      price: `₹ ${record.modal_price} / Quintal`
+    const formattedRecords = data.records.map((record) => ({
+      market: record.market || "Unknown Market",
+      price: `₹ ${record.modal_price || "N/A"} / Quintal`
     }));
 
     return NextResponse.json({
@@ -102,7 +143,6 @@ export async function GET(req: NextRequest) {
   } catch (error) {
     console.error("Market Prices API Error:", error);
 
-    // DO NOT crash your UI
     return NextResponse.json({
       records: [],
       fromToday: false,

@@ -12,7 +12,7 @@ import { useState } from 'react';
 // between the server and client.
 
 export default function ThemeRegistry({ children }: { children: React.ReactNode }) {
-  const [{ options, cache }] = useState(() => {
+  const [{  cache }] = useState(() => {
     const options = {
       key: 'mui',
     };

@@ -17,6 +17,7 @@ import {
   Divider,
   Fade
 } from "@mui/material";
+import Image from "next/image";
 import StepList from "../../../components/diagnosis/stepList";
 import CameraAltIcon from "@mui/icons-material/CameraAlt";
 import PsychologyIcon from "@mui/icons-material/Psychology";
@@ -257,16 +258,18 @@ export default function DiagnosisPage() {
         <Fade in>
 
           <Box mt={4} textAlign="center">
-
-            <img
-              src={preview}
-              alt="Preview"
-              style={{
-                maxWidth: "100%",
-                borderRadius: 12,
-                maxHeight: 320
-              }}
-            />
+<Image
+  src={preview}
+  alt="Preview"
+  width={500}
+  height={320}
+  style={{
+    maxWidth: "100%",
+    borderRadius: 12,
+    maxHeight: 320,
+    objectFit: "contain"
+  }}
+/>
 
           </Box>
 

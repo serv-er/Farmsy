@@ -14,10 +14,32 @@ import TodayIcon from '@mui/icons-material/Today';
 import EventIcon from '@mui/icons-material/Event';
 import { useProjectStore } from '../../store/projectStore';
 
+// ✅ Types
+interface Task {
+  type: string;
+  description: string;
+}
+
+interface LifecycleDay {
+  day: number;
+  stage: string;
+  tasks: Task[];
+}
+
+interface LifecycleData {
+  crop: string;
+  currentDay: number;
+  durationDays: number;
+  currentStage: string;
+  progressPercentage: number;
+  todaysTasks: Task[];
+  lifecycle: LifecycleDay[];
+}
+
 export const ScheduleWidget = () => {
   const { selectedProject } = useProjectStore();
 
-  const [data, setData] = useState<any>(null);
+  const [data, setData] = useState<LifecycleData | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -34,8 +56,7 @@ export const ScheduleWidget = () => {
 
     fetch(`/api/crop-lifecycle?crop=${cropName}&sowingDate=${sowingDate}`)
       .then(res => res.json())
-      .then(result => {
-        console.log("Lifecycle response:", result);
+      .then((result: LifecycleData) => {
         setData(result);
       })
       .catch(err => {
@@ -56,7 +77,7 @@ export const ScheduleWidget = () => {
   }
 
   const upcomingDays = (data.lifecycle || []).filter(
-    (day: any) =>
+    (day: LifecycleDay) =>
       day.day > data.currentDay &&
       day.day <= data.currentDay + 7
   );
@@ -90,12 +111,12 @@ export const ScheduleWidget = () => {
       {/* Today */}
       <Box sx={{ display: 'flex', alignItems: 'center', mb: 1 }}>
         <TodayIcon sx={{ mr: 1 }} color="primary" />
-        <Typography variant="h6">Today's Tasks</Typography>
+        <Typography variant="h6">Today&apos;s Tasks</Typography>
       </Box>
 
       {data.todaysTasks?.length > 0 ? (
         <List dense>
-          {data.todaysTasks.map((task: any, index: number) => (
+          {data.todaysTasks.map((task: Task, index: number) => (
             <ListItem key={index}>
               <ListItemText
                 primary={task.description}
@@ -118,12 +139,12 @@ export const ScheduleWidget = () => {
 
       {upcomingDays.length > 0 ? (
         <List dense>
-          {upcomingDays.map((day: any) => (
+          {upcomingDays.map((day: LifecycleDay) => (
             <ListItem key={day.day}>
               <ListItemText
                 primary={`Day ${day.day} – ${day.stage}`}
                 secondary={(day.tasks || [])
-                  .map((t: any) => t.description)
+                  .map((t: Task) => t.description)
                   .join(", ")}
               />
             </ListItem>

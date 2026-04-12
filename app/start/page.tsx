@@ -6,7 +6,7 @@ import StorefrontIcon from '@mui/icons-material/Storefront';
 import BugReportIcon from '@mui/icons-material/BugReport';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
-import axios from 'axios';
+// import axios from 'axios';
 
 export default function StartPage() {
     const router = useRouter();

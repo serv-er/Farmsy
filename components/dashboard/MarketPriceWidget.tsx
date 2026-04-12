@@ -96,7 +96,7 @@ export const MarketPriceWidget = () => {
               color="text.secondary"
               sx={{ display: 'block', mt: 1 }}
             >
-              Today's data not yet available. Showing latest prices:
+          Today&apos;s data not yet available. Showing latest prices:
             </Typography>
           )}
 

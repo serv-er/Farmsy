@@ -1,28 +1,52 @@
 import { NextRequest, NextResponse } from 'next/server';
 import clientPromise from '../../../../lib/mongodb';
-import { ObjectId } from 'mongodb';
+// import { ObjectId } from 'mongodb';
 
-// This is a placeholder for getting the current user's ID from the session token
-const getUserIdFromRequest = (req: NextRequest) => "mock_user_123";
+// ✅ Removed unused param (for now still mock)
+const getUserIdFromRequest = () => "mock_user_123";
 
 export async function POST(req: NextRequest) {
   try {
-    const { goal } = await req.json();
-    const userId = getUserIdFromRequest(req); // In a real app, you'd get this from the JWT
+    const body = await req.json();
+
+    // ✅ Basic validation
+    if (!body?.goal || typeof body.goal !== "string") {
+      return NextResponse.json(
+        { error: 'Invalid goal' },
+        { status: 400 }
+      );
+    }
+
+    const userId = getUserIdFromRequest();
 
     const client = await clientPromise;
     const db = client.db("FarmEasyDB");
 
-    // Find the user by a mock ID and update their profile with their chosen goal
-    // We'll need to update our verify-otp logic to save the real user ID
-    await db.collection("users").updateOne(
-      { _id: new ObjectId("replace_with_real_user_id_from_session") }, // This needs a real ID
-      { $set: { primaryGoal: goal } }
+    // ⚠️ Since you're using mock user, use userId field (NOT _id)
+    const result = await db.collection("users").updateOne(
+      { userId: userId }, // ✅ safer than fake ObjectId
+      { $set: { primaryGoal: body.goal } }
     );
 
+    // Optional: check if user exists
+    if (result.matchedCount === 0) {
+      return NextResponse.json(
+        { error: 'User not found' },
+        { status: 404 }
+      );
+    }
+
     return NextResponse.json({ success: true });
-  } catch (error) {
+
+  } catch (error: unknown) {
     console.error("Set Goal API Error:", error);
-    return NextResponse.json({ error: 'Failed to set user goal.' }, { status: 500 });
+
+    const message =
+      error instanceof Error ? error.message : "Unknown error";
+
+    return NextResponse.json(
+      { error: message },
+      { status: 500 }
+    );
   }
 }

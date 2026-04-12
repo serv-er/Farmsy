@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import jwt from 'jsonwebtoken';
 import clientPromise from '../../../../lib/mongodb';
-import { ObjectId } from 'mongodb';
+// import { ObjectId } from 'mongodb';
 
 // ... (otpSchema is the same)
 const otpSchema = z.object({

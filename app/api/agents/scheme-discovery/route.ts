@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getJson } from "serpapi";
 import * as cheerio from 'cheerio';
-import { GoogleGenAI } from "@google/genai"; // Updated to use the new package
+import { GoogleGenAI } from "@google/genai";
 import clientPromise from '../../../../lib/mongodb';
 
 // Helper function to scrape and clean webpage content
@@ -12,46 +12,52 @@ async function scrapeUrl(url: string) {
     const $ = cheerio.load(html);
     $('script, style, nav, footer, header').remove();
     const mainContent = $('body').text().replace(/\s\s+/g, ' ').trim();
-    return mainContent.slice(0, 8000); 
+    return mainContent.slice(0, 8000);
   } catch (error) {
     console.error(`Failed to scrape ${url}`, error);
     return null;
   }
 }
 
-// Updated AI analysis using the @google/genai pattern
+// AI analysis
 async function analyzeContentWithAI(content: string) {
-  if (!process.env.GEMINI_API_KEY) {
-    console.error("Missing GEMINI_API_KEY");
-    return null;
-  }
-
-  // Initializing exactly like your diagnosis code
-  const ai = new GoogleGenAI({
-    apiKey: process.env.GEMINI_API_KEY
-  });
-
-  const prompt = `
-    Analyze the following text from an Indian government or news website about an agricultural scheme.
-    Extract the following details into a structured JSON object:
-    - name: The official name of the scheme.
-    - description: A simple, one-sentence summary.
-    - applicationPeriod: The start and end dates, or status (e.g., "All year round").
-    - benefits: An array of key benefits as strings.
-    - documents: An array of required documents as strings.
-    - howToApply: A short description of the application process.
-    - link: The original source URL.
-    - keywords: An array of relevant lowercase keywords (e.g., "loan", "wheat", "insurance").
-
-    If you cannot find a specific piece of information, set its value to "Not specified".
-    Return ONLY the single, valid JSON object.
-    
-    Text to analyze: "${content}"
-  `;
-
   try {
-    const response: any = await ai.models.generateContent({
-      model: "gemini-3-flash-preview", // Keeping your requested model
+    if (!process.env.GEMINI_API_KEY) {
+      console.error("Missing GEMINI_API_KEY");
+      return null;
+    }
+
+    const ai = new GoogleGenAI({
+      apiKey: process.env.GEMINI_API_KEY
+    });
+
+    const prompt = `
+Analyze the following text from an Indian government or news website about an agricultural scheme.
+
+Extract the following details into a structured JSON object:
+
+{
+ "name": "",
+ "description": "",
+ "applicationPeriod": "",
+ "benefits": [],
+ "documents": [],
+ "howToApply": "",
+ "link": "",
+ "keywords": []
+}
+
+Rules:
+- If any field is missing, return "Not specified"
+- keywords must be lowercase
+- Return ONLY JSON
+
+Text to analyze:
+${content}
+`;
+
+    const response = await ai.models.generateContent({
+      model: "gemini-2.5-flash",
       contents: [
         {
           role: "user",
@@ -60,21 +66,23 @@ async function analyzeContentWithAI(content: string) {
       ]
     });
 
-    // Extracting text logic from your first snippet
-    let text = response?.text || "";
-    if (typeof response?.text === "function") {
-       text = await response.text();
-    }
+    // ✅ SAFE TYPE HANDLING (NO any)
+    const text =
+      typeof response.text === "string"
+        ? response.text
+        : "";
 
     const start = text.indexOf("{");
     const end = text.lastIndexOf("}");
 
     if (start === -1 || end === -1) {
-      console.error("AI did not return valid JSON for scheme:", text);
+      console.error("AI did not return valid JSON:", text);
       return null;
     }
 
-    return JSON.parse(text.substring(start, end + 1));
+    const json = JSON.parse(text.substring(start, end + 1));
+    return json;
+
   } catch (error) {
     console.error("AI Analysis failed:", error);
     return null;
@@ -91,7 +99,8 @@ export async function GET() {
       api_key: process.env.SERPAPI_API_KEY,
     });
 
-    const urls = searchResults.organic_results?.slice(0, 3).map((res: any) => res.link) || [];
+    const urls =
+      searchResults.organic_results?.slice(0, 3).map((res: { link: string }) => res.link) || [];
 
     const client = await clientPromise;
     const db = client.db("FarmEasyDB");
@@ -104,15 +113,15 @@ export async function GET() {
       const schemeData = await analyzeContentWithAI(content);
       
       if (schemeData && schemeData.name && schemeData.name !== "Not specified") {
-        schemeData.link = url; 
+        schemeData.link = url;
         schemeData.lastUpdated = new Date();
 
-        // Upsert to avoid duplicates
         await schemesCollection.updateOne(
           { name: schemeData.name },
           { $set: schemeData },
           { upsert: true }
         );
+
         console.log(`🤖 [Scheme Agent] Processed: ${schemeData.name}`);
       }
     }
@@ -124,6 +133,9 @@ export async function GET() {
 
   } catch (error) {
     console.error('[Scheme Agent] Error:', error);
-    return NextResponse.json({ error: 'Failed to run discovery agent.' }, { status: 500 });
+    return NextResponse.json(
+      { error: 'Failed to run discovery agent.' },
+      { status: 500 }
+    );
   }
 }

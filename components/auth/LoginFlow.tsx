@@ -26,8 +26,17 @@ export const LoginFlow = () => {
       await axios.post('/api/auth/send-otp', { phoneNumber: data.phoneNumber });
       setPhoneNumber(data.phoneNumber);
       setShowOtp(true);
-    } catch (apiError: any) {
-      setError(apiError.response?.data?.error || 'Failed to send OTP. Please try again.');
+    } catch (apiError: unknown) {
+      let message = 'Failed to send OTP. Please try again.';
+
+      // ✅ Safe narrowing for Axios error
+      if (axios.isAxiosError(apiError)) {
+        message = apiError.response?.data?.error || message;
+      } else if (apiError instanceof Error) {
+        message = apiError.message;
+      }
+
+      setError(message);
     } finally {
       setLoading(false);
     }
@@ -38,6 +47,7 @@ export const LoginFlow = () => {
       <Typography variant="h5" component="h1" sx={{ textAlign: 'center', fontWeight: 'bold' }}>
         {showOtp ? 'Enter OTP' : 'Welcome to Agroman'}
       </Typography>
+
       <Typography variant="body2" sx={{ textAlign: 'center', color: 'text.secondary', mb: 2 }}>
         {showOtp ? 'We sent a 6-digit code to your mobile.' : 'Enter your mobile number to begin.'}
       </Typography>
@@ -53,11 +63,15 @@ export const LoginFlow = () => {
             type="tel"
             {...register('phoneNumber', {
               required: 'Mobile number is required',
-              pattern: { value: /^[6-9]\d{9}$/, message: 'Please enter a valid Indian mobile number' }
+              pattern: {
+                value: /^[6-9]\d{9}$/,
+                message: 'Please enter a valid Indian mobile number'
+              }
             })}
             error={!!errors.phoneNumber}
             helperText={errors.phoneNumber?.message}
           />
+
           <Button
             type="submit"
             fullWidth
@@ -66,7 +80,9 @@ export const LoginFlow = () => {
             disabled={loading}
             sx={{ mt: 2, py: 1.5 }}
           >
-            {loading ? <CircularProgress size={24} color="inherit" /> : 'Send OTP'}
+            {loading
+              ? <CircularProgress size={24} color="inherit" />
+              : 'Send OTP'}
           </Button>
         </form>
       ) : (

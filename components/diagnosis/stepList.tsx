@@ -1,23 +1,27 @@
 import { Box, Typography, Stack, Card, Avatar } from "@mui/material";
 
-const parseSteps = (text: string) => {
+// ✅ Types
+interface StepListProps {
+  title: string;
+  text: string;
+}
+
+const parseSteps = (text: string): string[] => {
   if (!text) return [];
 
-  const steps = text
+  return text
     .split(/\d+\./)
     .map(s => s.trim())
     .filter(Boolean);
-
-  return steps;
 };
 
-export default function StepList({ title, text }: any) {
+export default function StepList({ title, text }: StepListProps) {
 
   const steps = parseSteps(text);
 
   if (steps.length === 0) {
     return (
-      <Typography sx={{ mt:2 }}>
+      <Typography sx={{ mt: 2 }}>
         {text}
       </Typography>
     );
@@ -37,24 +41,24 @@ export default function StepList({ title, text }: any) {
           <Card
             key={index}
             sx={{
-              p:2,
-              borderRadius:3,
-              display:"flex",
-              alignItems:"center",
-              gap:2,
-              boxShadow:"0 3px 10px rgba(0,0,0,0.08)"
+              p: 2,
+              borderRadius: 3,
+              display: "flex",
+              alignItems: "center",
+              gap: 2,
+              boxShadow: "0 3px 10px rgba(0,0,0,0.08)"
             }}
           >
 
             <Avatar
               sx={{
-                bgcolor:"primary.main",
-                width:32,
-                height:32,
-                fontSize:14
+                bgcolor: "primary.main",
+                width: 32,
+                height: 32,
+                fontSize: 14
               }}
             >
-              {index+1}
+              {index + 1}
             </Avatar>
 
             <Typography>
@@ -69,5 +73,4 @@ export default function StepList({ title, text }: any) {
 
     </Box>
   );
-
 }

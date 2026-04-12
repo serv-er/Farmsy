@@ -2,9 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { GoogleGenAI } from "@google/genai";
 
 export async function POST(req: NextRequest) {
-
   try {
-
     if (!process.env.GEMINI_API_KEY) {
       return NextResponse.json(
         { error: "Missing GEMINI_API_KEY" },
@@ -13,9 +11,9 @@ export async function POST(req: NextRequest) {
     }
 
     const formData = await req.formData();
-    const image = formData.get("image") as File;
+    const image = formData.get("image");
 
-    if (!image) {
+    if (!(image instanceof File)) {
       return NextResponse.json(
         { error: "Image required" },
         { status: 400 }
@@ -29,7 +27,7 @@ export async function POST(req: NextRequest) {
       apiKey: process.env.GEMINI_API_KEY
     });
 
-  const prompt = `
+    const prompt = `
 You are an expert agricultural scientist helping Indian farmers.
 
 First check if the image contains a crop plant or leaf.
@@ -62,12 +60,9 @@ Rules:
 - Return ONLY JSON.
 `;
 
-    const response: any = await ai.models.generateContent({
-
+    const response = await ai.models.generateContent({
       model: "gemini-2.5-flash",
-
       contents: [
-
         {
           role: "user",
           parts: [
@@ -80,12 +75,14 @@ Rules:
             }
           ]
         }
-
       ]
-
     });
 
-    let text = response?.text || "";
+    // ✅ SAFE TYPE HANDLING (NO any)
+    const text =
+      typeof response.text === "string"
+        ? response.text
+        : "";
 
     const start = text.indexOf("{");
     const end = text.lastIndexOf("}");
@@ -99,14 +96,11 @@ Rules:
     return NextResponse.json(json);
 
   } catch (error) {
-
     console.error("Diagnosis error:", error);
 
     return NextResponse.json(
       { error: "Diagnosis failed" },
       { status: 500 }
     );
-
   }
-
 }
